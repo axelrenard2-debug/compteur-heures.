@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#34483a">
+  <meta name="description" content="Compteur local et hors ligne d'heures supplémentaires.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+  <title>Mon compteur d'heures</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="./assets/icon.svg" alt="" width="38" height="38"><div><strong>Mon compteur</strong><small>Heures supplémentaires</small></div></div>
+    <span id="storage-status" class="status">Stockage local</span>
+  </header>
+  <main id="app">
+    <section class="view active" id="view-counter">
+      <div class="hero">
+        <img class="species species-snake" src="./assets/couleuvre.svg" alt="Illustration vectorielle de couleuvre vipérine">
+        <p class="eyebrow">SOLDE ACTUEL</p>
+        <div id="balance" class="balance">+00:00</div>
+        <p id="balance-subtitle" class="muted">Depuis le début du suivi</p>
+        <div class="actions">
+          <button class="primary" id="add-btn">＋ Ajouter</button>
+          <button class="secondary" id="remove-btn">− Retirer</button>
+        </div>
+      </div>
+      <div class="section-head"><h2>Historique</h2><span id="operation-count" class="muted">0 opération</span></div>
+      <div id="history" class="history"></div>
+    </section>
+
+    <section class="view" id="view-chart">
+      <div class="page-title"><div><p class="eyebrow">ÉVOLUTION</p><h1>Graphique</h1></div><img class="species small" src="./assets/sonneur.svg" alt="Sonneur à ventre jaune"></div>
+      <div class="filter-row" id="chart-filters">
+        <button data-range="week">Semaine</button><button data-range="month" class="selected">Mois</button><button data-range="year">Année</button><button data-range="all">Tout</button>
+      </div>
+      <div class="panel chart-panel"><div id="chart-summary" class="muted">Évolution du solde</div><svg id="balance-chart" viewBox="0 0 640 300" role="img" aria-label="Courbe de l'évolution du solde"></svg><div id="chart-detail" class="chart-detail">Sélectionnez un point de la courbe.</div></div>
+    </section>
+
+    <section class="view" id="view-summary">
+      <div class="page-title"><div><p class="eyebrow">ANALYSE DU TEMPS</p><h1>Récapitulatif</h1></div><img class="species small" src="./assets/cistude.svg" alt="Cistude d'Europe"></div>
+      <div class="segmented"><button class="selected" data-summary="days">Jours</button><button data-summary="weeks">Semaines</button></div>
+      <div id="summary-content"></div>
+    </section>
+
+    <section class="view" id="view-settings">
+      <div class="page-title"><div><p class="eyebrow">PERSONNALISATION</p><h1>Réglages</h1></div></div>
+      <div class="panel settings-panel">
+        <label>Base hebdomadaire par défaut
+          <div class="time-inputs"><input id="base-hours" type="number" min="0" max="200" aria-label="Heures de la base"><span>h</span><input id="base-minutes" type="number" min="0" max="59" aria-label="Minutes de la base"><span>min</span></div>
+        </label>
+        <label>Thème
+          <select id="theme-select"><option value="system">Automatique (téléphone)</option><option value="light">Clair</option><option value="dark">Sombre</option></select>
+        </label>
+        <button class="primary full" id="save-settings">Enregistrer les réglages</button>
+      </div>
+      <div class="panel">
+        <h2>Sauvegardes et exports</h2>
+        <p class="muted">Les fichiers exportés sont des copies. Ils ne sont pas synchronisés automatiquement.</p>
+        <div class="export-grid"><button id="export-xlsx">Excel (.xlsx)</button><button id="export-csv">CSV Excel</button><button id="export-json">Sauvegarde JSON</button><button id="import-json">Restaurer JSON</button></div>
+        <input id="restore-file" type="file" accept=".json,application/json" hidden>
+        <p class="muted" id="backup-date">Dernière sauvegarde : aucune</p>
+      </div>
+      <div class="panel about">
+        <h2>À propos de l'application</h2>
+        <p>Version 1.0.0 · Données conservées sur cet appareil dans IndexedDB.</p>
+        <p>Taxonomie indicative établie à partir de TAXREF v18.0 (PatriNat, OFB-CNRS-MNHN-IRD, 2025). Les noms et statuts doivent être interprétés selon le périmètre géographique et les éventuelles évolutions taxonomiques.</p>
+        <details><summary>Galerie herpétologique</summary><div id="species-list"></div></details>
+        <p class="tiny">Aucune donnée n'est envoyée à un serveur. Le site hébergé ne reçoit que les requêtes techniques nécessaires au chargement des fichiers statiques.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navigation principale">
+    <button class="nav-item active" data-view="counter"><span>◷</span>Compteur</button>
+    <button class="nav-item" data-view="chart"><span>⌁</span>Graphique</button>
+    <button class="nav-item" data-view="summary"><span>▤</span>Récapitulatif</button>
+    <button class="nav-item" data-view="settings"><span>⚙</span>Réglages</button>
+  </nav>
+
+  <dialog id="operation-dialog">
+    <form method="dialog" id="operation-form">
+      <div class="dialog-head"><h2 id="dialog-title">Ajouter du temps</h2><button type="button" class="icon-btn" id="close-dialog" aria-label="Fermer">×</button></div>
+      <input type="hidden" id="operation-id">
+      <label>Heures<input id="operation-hours" type="number" min="0" max="10000" value="0" required inputmode="numeric"></label>
+      <label>Minutes<input id="operation-minutes" type="number" min="0" max="59" value="0" required inputmode="numeric"></label>
+      <label>Date<input id="operation-date" type="date" required></label>
+      <p class="muted" id="operation-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancel-operation">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <dialog id="week-dialog">
+    <form method="dialog" id="week-form">
+      <div class="dialog-head"><h2>Ajuster la base hebdomadaire</h2><button type="button" class="icon-btn" id="close-week">×</button></div>
+      <p id="week-label" class="muted"></p><input type="hidden" id="week-key">
+      <label>Base de cette semaine (heures)<input id="week-hours" type="number" min="0" max="200" required></label>
+      <label>Minutes<input id="week-minutes" type="number" min="0" max="59" required></label>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancel-week">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./js/app.js"></script>
+</body>
+</html>
